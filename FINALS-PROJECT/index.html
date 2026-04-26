@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>International Debt Statistics — World Bank</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800;900&family=Source+Sans+3:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Special+Elite&family=Courier+Prime:wght@400;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+<script>
+  if (localStorage.getItem('ids-theme') === 'light') {
+    document.documentElement.classList.add('light');
+  }
+</script>
+</head>
+<body>
+        <!--simple top nav with links to all pages and the theme toggle button
+     the 'active' class just highlights which page you're currently on-->
+<nav>
+  <div class="nav-brand">
+    <span class="dot"></span>
+    IDS Dashboard
+  </div>
+  <div class="nav-links">
+    <a class="active" href="index.html">Overview</a>
+    <a href="categories.html">Categories</a>
+    <a href="dataset.html">Dataset</a>
+    <a href="indicators.html">Indicators</a>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="nav-badge">World Bank</span>
+    <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light/dark mode" title="Toggle theme">
+      <span class="toggle-track">
+        <span class="toggle-thumb"></span>
+        <span class="toggle-icon moon">🌙</span>
+        <span class="toggle-icon sun">☀️</span>
+      </span>
+    </button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">
+    <span>●</span> Kaggle × World Bank Open Data
+  </div>
+  <h1>International<br><span>Debt Statistics</span></h1>
+  <p class="hero-desc">
+    Comprehensive external debt data for low- and middle-income countries, sourced from the
+    World Bank's Debtor Reporting System (DRS) — established 1951. This dataset tracks
+    debt stocks, flows, and key ratios across 125+ developing economies.
+  </p>
+  <div class="hero-stats">
+    <div class="stat-pill">
+      <span class="val">125+</span>
+      <span class="lbl">Countries covered</span>
+    </div>
+    <div class="stat-pill">
+      <span class="val">1,400+</span>
+      <span class="lbl">Indicators tracked</span>
+    </div>
+    <div class="stat-pill">
+      <span class="val">$9.3T</span>
+      <span class="lbl">Total external debt (2023)</span>
+    </div>
+    <div class="stat-pill">
+      <span class="val">1970s</span>
+      <span class="lbl">Data from</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2>About the Dataset</h2>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="cat-card blue reveal">
+        <div class="cat-icon blue">📋</div>
+        <h3>Source & Publisher</h3>
+        <p>Published by the World Bank via the Debtor Reporting System (DRS). Countries that borrow from the World Bank or IMF are required to report their public and publicly-guaranteed external debt annually.</p>
+        <div class="cat-tags">
+          <span class="tag">World Bank DRS</span>
+          <span class="tag">Open Data</span>
+          <span class="tag">Annual</span>
+        </div>
+      </div>
+      <div class="cat-card teal reveal">
+        <div class="cat-icon teal">🗂️</div>
+        <h3>Coverage & Scope</h3>
+        <p>Covers long-term public & publicly guaranteed debt, private non-guaranteed debt, and short-term debt. Includes debt stocks (balance), flows (disbursements & repayments), and ratios (debt/GNI, debt service/exports).</p>
+        <div class="cat-tags">
+          <span class="tag">Low-income</span>
+          <span class="tag">Middle-income</span>
+          <span class="tag">1970–present</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2>Regional Debt Overview</h2>
+      <p>External debt stocks by region (USD billions)</p>
+    </div>
+
+    <div class="charts-row">
+
+      <!-- Regional Chart Card -->
+      <div class="chart-card reveal">
+        <div class="chart-card-header">
+          <div>
+            <h3>External debt by region (2021)</h3>
+            <p>Long-term external debt stocks in USD billions</p>
+          </div>
+          <div class="type-switcher" id="region-switcher" role="group" aria-label="Chart type for regional debt">
+            <button class="type-btn active" onclick="switchRegion('bar', this)" title="Bar chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="5" width="3" height="8" rx="1" fill="currentColor"/><rect x="5.5" y="2" width="3" height="11" rx="1" fill="currentColor"/><rect x="10" y="7" width="3" height="6" rx="1" fill="currentColor"/></svg>
+              Bar
+            </button>
+            <button class="type-btn" onclick="switchRegion('line', this)" title="Line chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polyline points="1,11 4,6 7,8 10,3 13,5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Line
+            </button>
+            <button class="type-btn" onclick="switchRegion('radar', this)" title="Radar chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polygon points="7,1 13,5 11,12 3,12 1,5" stroke="currentColor" stroke-width="1.2" fill="none"/><polygon points="7,4 10,6 9,10 5,10 4,6" stroke="currentColor" stroke-width="1" fill="currentColor" opacity="0.3"/></svg>
+              Radar
+            </button>
+            <button class="type-btn" onclick="switchRegion('polarArea', this)" title="Polar area chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.2" fill="none"/><line x1="7" y1="1.5" x2="7" y2="12.5" stroke="currentColor" stroke-width="0.8"/><line x1="1.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="0.8"/></svg>
+              Polar
+            </button>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:260px;">
+          <canvas id="regionChart" role="img" aria-label="Chart showing external debt by region."></canvas>
+        </div>
+      </div>
+
+      <!-- Composition Chart Card -->
+      <div class="chart-card reveal">
+        <div class="chart-card-header">
+          <div>
+            <h3>Debt composition</h3>
+            <p>Public vs. private non-guaranteed debt breakdown</p>
+          </div>
+          <div class="type-switcher" id="comp-switcher" role="group" aria-label="Chart type for debt composition">
+            <button class="type-btn active" onclick="switchComp('doughnut', this)" title="Doughnut chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="7" cy="7" r="2.5" stroke="currentColor" stroke-width="1" fill="none"/></svg>
+              Donut
+            </button>
+            <button class="type-btn" onclick="switchComp('pie', this)" title="Pie chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5 A5.5 5.5 0 1 1 1.5 7 L7 7 Z" fill="currentColor" opacity="0.6"/><path d="M7 7 L1.5 7 A5.5 5.5 0 0 1 7 1.5 Z" fill="currentColor"/></svg>
+              Pie
+            </button>
+            <button class="type-btn" onclick="switchComp('bar', this)" title="Bar chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="5" width="3" height="8" rx="1" fill="currentColor"/><rect x="5.5" y="2" width="3" height="11" rx="1" fill="currentColor"/><rect x="10" y="7" width="3" height="6" rx="1" fill="currentColor"/></svg>
+              Bar
+            </button>
+            <button class="type-btn" onclick="switchComp('polarArea', this)" title="Polar area chart">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="currentColor" stroke-width="1.2" fill="none"/><line x1="7" y1="1.5" x2="7" y2="12.5" stroke="currentColor" stroke-width="0.8"/><line x1="1.5" y1="7" x2="12.5" y2="7" stroke="currentColor" stroke-width="0.8"/></svg>
+              Polar
+            </button>
+          </div>
+        </div>
+        <div class="chart-wrap" style="height:260px;">
+          <canvas id="compChart" role="img" aria-label="Chart showing debt composition breakdown."></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Trend Chart Card -->
+    <div class="chart-card reveal">
+      <div class="chart-card-header">
+        <div>
+          <h3>Global external debt growth trend (low &amp; middle-income countries)</h3>
+          <p>Total external debt stock in USD trillions over time</p>
+        </div>
+        <div class="type-switcher" id="trend-switcher" role="group" aria-label="Chart type for debt trend">
+          <button class="type-btn active" onclick="switchTrend('line', this)" title="Line chart">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polyline points="1,11 4,6 7,8 10,3 13,5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Line
+          </button>
+          <button class="type-btn" onclick="switchTrend('bar', this)" title="Bar chart">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="5" width="3" height="8" rx="1" fill="currentColor"/><rect x="5.5" y="2" width="3" height="11" rx="1" fill="currentColor"/><rect x="10" y="7" width="3" height="6" rx="1" fill="currentColor"/></svg>
+            Bar
+          </button>
+          <button class="type-btn" onclick="switchTrend('scatter', this)" title="Scatter chart">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="3" cy="10" r="1.5" fill="currentColor"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/></svg>
+            Scatter
+          </button>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="trendChart" role="img" aria-label="Line chart showing external debt growth from 2000 to 2022."></canvas>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<footer>
+  Data sourced from the <a href="https://www.kaggle.com/datasets/theworldbank/international-debt-statistics" target="_blank">World Bank International Debt Statistics</a> dataset on Kaggle
+  and the <a href="https://data.worldbank.org" target="_blank">World Bank Open Data API</a>.
+  Dashboard built for educational and analytical purposes.
+</footer>
+
+<script src="js/script.js"></script>
+</body>
+</html>
