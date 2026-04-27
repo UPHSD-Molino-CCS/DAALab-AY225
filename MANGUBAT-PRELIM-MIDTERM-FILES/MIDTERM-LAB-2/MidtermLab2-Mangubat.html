@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MidtermLab2 – Cavite Network Pathfinder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700;800;900&display=swap');
+
+  :root {
+    --bg:       #fdf6ff;
+    --bg2:      #f5effe;
+    --panel:    #ffffff;
+    --border:   #e8d5f5;
+    --border2:  #d8bfee;
+    --pink:     #f472b6;
+    --pink-l:   #fce7f3;
+    --pink-d:   #9d174d;
+    --lilac:    #a78bfa;
+    --lilac-l:  #ede9fe;
+    --lilac-d:  #5b21b6;
+    --mint:     #34d399;
+    --mint-l:   #d1fae5;
+    --mint-d:   #065f46;
+    --peach:    #fb923c;
+    --peach-l:  #ffedd5;
+    --peach-d:  #7c2d12;
+    --text:     #3b1f5e;
+    --text2:    #7c5fa3;
+    --text3:    #b09bc7;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Nunito', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #e9d5ff 1.5px, transparent 1.5px);
+    background-size: 28px 28px;
+    opacity: .35;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative; z-index: 1;
+    padding: 14px 28px;
+    background: #fff;
+    border-bottom: 2px solid var(--border);
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 2px 14px rgba(167,139,250,.12);
+  }
+  .hdr-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--lilac) 0%, var(--pink) 100%);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 2px 8px rgba(167,139,250,.35);
+  }
+  header h1 { font-size: 18px; font-weight: 900; color: var(--text); letter-spacing: -.3px; }
+  header h1 span { color: var(--pink); }
+  .badge {
+    margin-left: auto;
+    background: var(--lilac-l); color: var(--lilac-d);
+    font-family: var(--mono); font-size: 10px;
+    padding: 4px 10px; border-radius: 20px;
+    border: 1px solid var(--border2); letter-spacing: .5px;
+  }
+
+  .main {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: 1fr 300px;
+    flex: 1;
+  }
+
+  .canvas-wrap {
+    padding: 20px 20px 16px;
+    border-right: 2px solid var(--border);
+  }
+  .canvas-lbl {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--text3); letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .canvas-lbl::before {
+    content: ''; display: inline-block;
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--mint);
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  #graph-canvas { width: 100%; height: 500px; display: block; }
+
+  .legend { display: flex; gap: 18px; margin-top: 10px; flex-wrap: wrap; }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--text3); }
+  .leg-dot  { width: 9px; height: 9px; border-radius: 50%; }
+  .leg-line { width: 20px; height: 2px; border-radius: 2px; }
+
+  .sidebar {
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 18px;
+    overflow-y: auto;
+    background: var(--panel);
+  }
+
+  .sec-ttl {
+    font-family: var(--mono); font-size: 9.5px;
+    letter-spacing: 1.8px; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 9px;
+    padding-bottom: 6px; border-bottom: 1.5px dashed var(--border);
+  }
+
+  select {
+    width: 100%; font-family: var(--mono); font-size: 11.5px;
+    border-radius: 10px; border: 1.5px solid var(--border2);
+    background: var(--bg); color: var(--text);
+    padding: 8px 28px 8px 11px; outline: none; cursor: pointer;
+    margin-bottom: 7px;
+    transition: border-color .2s, box-shadow .2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23b09bc7'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  select:focus { border-color: var(--lilac); box-shadow: 0 0 0 3px rgba(167,139,250,.15); }
+
+  .crit-group { display: flex; flex-direction: column; gap: 6px; }
+  .crit-opt {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 11px; border-radius: 10px;
+    border: 1.5px solid var(--border); cursor: pointer;
+    transition: border-color .2s, background .2s, box-shadow .2s;
+    font-family: var(--mono); font-size: 11px;
+    color: var(--text2); background: var(--bg);
+  }
+  .crit-opt:hover { border-color: var(--lilac); background: var(--lilac-l); }
+  .crit-opt.active {
+    border-color: var(--lilac); background: var(--lilac-l);
+    color: var(--lilac-d); box-shadow: 0 2px 8px rgba(167,139,250,.2);
+  }
+  .crit-opt input { display: none; }
+  .crit-icon { font-size: 15px; }
+
+  .btn {
+    width: 100%; font-family: var(--sans); font-size: 13px;
+    font-weight: 800; border-radius: 12px; border: none;
+    padding: 11px 14px; cursor: pointer;
+    transition: transform .15s, box-shadow .2s;
+    letter-spacing: .3px;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-find {
+    background: linear-gradient(135deg, var(--lilac) 0%, var(--pink) 100%);
+    color: #fff; box-shadow: 0 4px 14px rgba(167,139,250,.4);
+  }
+  .btn-find:hover { box-shadow: 0 6px 20px rgba(167,139,250,.5); transform: translateY(-1px); }
+  .btn-reset {
+    background: transparent; color: var(--text3);
+    border: 1.5px solid var(--border2) !important;
+    margin-top: 6px; font-weight: 700; font-size: 12px;
+  }
+  .btn-reset:hover { border-color: var(--pink) !important; color: var(--pink); background: var(--pink-l); }
+
+  #result-box {
+    background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 13px;
+    font-family: var(--mono); font-size: 11px;
+    line-height: 1.9; min-height: 110px; color: var(--text3);
+    transition: border-color .3s, box-shadow .3s;
+  }
+  #result-box.has-result { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(52,211,153,.12); }
+  #result-box.has-error  { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(244,114,182,.12); }
+
+  .res-path { color: var(--pink); font-weight: 500; font-size: 11.5px; word-break: break-word; margin-bottom: 8px; line-height: 1.65; }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; }
+  .stat-l { color: var(--text3); }
+  .stat-v { color: var(--text); font-weight: 500; }
+  .stat-v.hi { color: var(--lilac-d); font-weight: 700; }
+
+  .tbl-wrap { border-radius: 10px; border: 1.5px solid var(--border); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 10px; }
+  th { text-align: left; padding: 6px 7px; color: var(--text3); border-bottom: 1.5px solid var(--border); background: var(--bg2); text-transform: uppercase; letter-spacing: .8px; font-size: 9px; }
+  td { padding: 4px 7px; border-bottom: 1px solid var(--border); color: var(--text2); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--lilac-l); color: var(--text); }
+  td:nth-child(3),td:nth-child(4),td:nth-child(5) { text-align: right; }
+
+  #tooltip {
+    position: fixed; background: #fff;
+    border: 1.5px solid var(--border2); border-radius: 10px;
+    padding: 9px 13px; font-family: var(--mono); font-size: 10.5px;
+    pointer-events: none; z-index: 999; display: none;
+    line-height: 1.9; color: var(--text);
+    box-shadow: 0 6px 24px rgba(167,139,250,.2);
+  }
+  #tooltip b { color: var(--lilac-d); }
+
+  .alt-routes-section {
+    margin-top: 16px; padding: 14px;
+    background: linear-gradient(135deg, rgba(167,139,250,.06) 0%, rgba(244,114,182,.06) 100%);
+    border: 1.5px solid var(--border); border-radius: 10px;
+    max-height: 500px; overflow-y: auto; display: none;
+  }
+  .alt-routes-section::-webkit-scrollbar { width: 5px; }
+  .alt-routes-section::-webkit-scrollbar-track { background: transparent; }
+  .alt-routes-section::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 5px; }
+  .alt-routes-section::-webkit-scrollbar-thumb:hover { background: var(--lilac); }
+
+  #routes-content { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+  .alt-routes-title { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; color: var(--text3); text-transform: uppercase; margin-bottom: 12px; grid-column: 1 / -1; }
+  .alt-routes-title::before { content: '📊'; margin-right: 6px; font-size: 11px; }
+
+  .metric-group { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: rgba(255,255,255,.5); border: 1.5px solid var(--border); border-radius: 10px; }
+  .metric-group-title { font-family: var(--mono); font-size: 8.5px; letter-spacing: 1.3px; color: var(--text3); text-transform: uppercase; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 2px solid; }
+  .metric-group-title::before { display: inline-block; width: 4px; height: 4px; border-radius: 50%; margin-right: 6px; }
+  .metric-group.dist { border-color: #c4b5fd; }
+  .metric-group.dist .metric-group-title { border-bottom-color: #a78bfa; }
+  .metric-group.dist .metric-group-title::before { background: #a78bfa; }
+  .metric-group.time { border-color: #fed7aa; }
+  .metric-group.time .metric-group-title { border-bottom-color: #fb923c; }
+  .metric-group.time .metric-group-title::before { background: #fb923c; }
+  .metric-group.fuel { border-color: #a7f3d0; }
+  .metric-group.fuel .metric-group-title { border-bottom-color: #34d399; }
+  .metric-group.fuel .metric-group-title::before { background: #34d399; }
+
+  .path-item { margin-bottom: 8px; padding: 9px; background: rgba(255,255,255,.7); border: 1px solid var(--border); border-radius: 7px; cursor: pointer; transition: all .2s; font-size: 10px; }
+  .path-item:hover { background: rgba(255,255,255,.95); border-color: var(--lilac); }
+  .path-item.best { border: 2px solid var(--pink); background: var(--pink-l); }
+  .path-best-badge { font-family: var(--mono); font-size: 7px; color: var(--pink-d); font-weight: 800; letter-spacing: 1px; text-transform: uppercase; display: inline-block; margin-bottom: 3px; }
+  .path-route { font-family: var(--mono); color: var(--text2); margin-bottom: 5px; word-break: break-word; font-size: 9px; }
+  .path-route b { color: var(--text); font-weight: 600; }
+  .path-metrics { display: flex; gap: 5px; justify-content: space-between; }
+  .path-val { flex: 1; text-align: center; padding: 3px 5px; background: rgba(167,139,250,.08); border-radius: 4px; font-family: var(--mono); font-size: 8px; color: var(--text3); }
+  .path-val-num { display: block; color: var(--text); font-weight: 600; font-size: 9px; }
+  .path-item.best .path-val { background: rgba(244,114,182,.15); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-icon">🗺️</div>
+  <h1>Cavite Network <span>Pathfinder</span></h1>
+  <span class="badge">Midterm Lab 2</span>
+</header>
+
+<div class="main">
+  <div class="canvas-wrap">
+    <div class="canvas-lbl">Node Map — Cavite Region</div>
+    <canvas id="graph-canvas"></canvas>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#a78bfa;border:2px solid #c4b5fd"></div> Node</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#f472b6"></div> Path Node</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#7c3aed;border-radius:3px;width:8px;height:8px"></div> Start</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#f97316;border-radius:3px;width:8px;height:8px"></div> End</div>
+      <div class="leg-item"><div class="leg-line" style="background:#e8d5f5"></div> Edge</div>
+      <div class="leg-item"><div class="leg-line" style="background:#f472b6;height:3px"></div> Shortest Path</div>
+    </div>
+    <div id="alt-routes" class="alt-routes-section">
+      <div id="routes-content"></div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div>
+      <div class="sec-ttl">Select Nodes</div>
+      <select id="sel-start"><option value="">— Start Node —</option></select>
+      <select id="sel-end"><option value="">— End Node —</option></select>
+    </div>
+
+    <div>
+      <div class="sec-ttl">Optimization Criterion</div>
+      <div class="crit-group">
+        <label class="crit-opt active">
+          <input type="radio" name="criterion" value="distance" checked>
+          <span class="crit-icon">📏</span> Distance (km)
+        </label>
+        <label class="crit-opt">
+          <input type="radio" name="criterion" value="time">
+          <span class="crit-icon">⏱️</span> Time (mins)
+        </label>
+        <label class="crit-opt">
+          <input type="radio" name="criterion" value="fuel">
+          <span class="crit-icon">⛽</span> Fuel (Liters)
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <button class="btn btn-find" onclick="findPath()">✨ Find Shortest Path</button>
+      <button class="btn btn-reset" onclick="resetAll()">↺ Reset</button>
+    </div>
+
+    <div>
+      <div class="sec-ttl">Result</div>
+      <div id="result-box">Select start &amp; end nodes, pick a criterion, then click Find ✨</div>
+    </div>
+
+    <div>
+      <div class="sec-ttl">All Edges</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>From</th><th>To</th><th>km</th><th>min</th><th>L</th></tr></thead>
+          <tbody id="etbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+const EDGES_RAW = [
+  ["IMUS","BACOOR",10,15,1.2],["BACOOR","DASMA",12,25,1.5],
+  ["DASMA","KAWIT",12,25,1.5],["KAWIT","INDANG",12,25,1.2],
+  ["INDANG","SILANG",14,25,1.5],["SILANG","GENTRI",10,25,1.3],
+  ["GENTRI","NOVELETA",10,25,1.5],["NOVELETA","IMUS",10,15,1.2],
+  ["BACOOR","SILANG",10,25,1.3],["DASMA","SILANG",12,25,1.5],
+  ["SILANG","BACOOR",10,25,1.3],["NOVELETA","BACOOR",10,15,1.2],
+  ["SILANG","KAWIT",14,25,1.2],["IMUS","NOVELETA",10,15,1.2],
+];
+const NODES_POS = {
+  IMUS:{x:.20,y:.28},BACOOR:{x:.38,y:.16},DASMA:{x:.58,y:.20},
+  KAWIT:{x:.74,y:.34},INDANG:{x:.82,y:.56},SILANG:{x:.60,y:.62},
+  GENTRI:{x:.42,y:.74},NOVELETA:{x:.21,y:.64},
+};
+const NODES = Object.keys(NODES_POS);
+const graph = {};
+for(const [f,t,d,tm,fu] of EDGES_RAW){
+  (graph[f]=graph[f]||[]).push({to:t,d,t:tm,f:fu});
+  (graph[t]=graph[t]||[]).push({to:f,d,t:tm,f:fu});
+}
+
+const ss=document.getElementById("sel-start"),se=document.getElementById("sel-end");
+NODES.forEach(n=>{ss.innerHTML+=`<option value="${n}">${n}</option>`;se.innerHTML+=`<option value="${n}">${n}</option>`;});
+const tb=document.getElementById("etbody");
+for(const [f,t,d,tm,fu] of EDGES_RAW) tb.innerHTML+=`<tr><td>${f}</td><td>${t}</td><td>${d}</td><td>${tm}</td><td>${fu}</td></tr>`;
+
+document.querySelectorAll(".crit-opt input").forEach(inp=>{
+  inp.addEventListener("change",()=>{
+    document.querySelectorAll(".crit-opt").forEach(el=>el.classList.remove("active"));
+    inp.closest(".crit-opt").classList.add("active");
+  });
+});
+
+function dijkstra(start,end,criterion){
+  const k={distance:"d",time:"t",fuel:"f"}[criterion];
+  const dist={},prev={},tot={};
+  NODES.forEach(n=>{dist[n]=Infinity;tot[n]={d:0,t:0,f:0};});
+  dist[start]=0;
+  const pq=[{node:start,cost:0}],vis=new Set();
+  while(pq.length){
+    pq.sort((a,b)=>a.cost-b.cost);
+    const{node,cost}=pq.shift();
+    if(vis.has(node))continue; vis.add(node);
+    if(node===end)break;
+    for(const e of(graph[node]||[])){
+      if(vis.has(e.to))continue;
+      const nc=cost+e[k];
+      if(nc<dist[e.to]){
+        dist[e.to]=nc; prev[e.to]=node;
+        tot[e.to]={d:tot[node].d+e.d,t:tot[node].t+e.t,f:tot[node].f+e.f};
+        pq.push({node:e.to,cost:nc});
+      }
+    }
+  }
+  if(dist[end]===Infinity)return null;
+  const path=[];let cur=end;
+  while(cur){path.unshift(cur);cur=prev[cur];}
+  return{path,total:tot[end]};
+}
+
+let cp=[],sn="",en="";
+let allPaths=[];
+
+function findAllPaths(start,end,visited=new Set(),currentPath=[],allPathsList=[]){
+  if(start===end){
+    allPathsList.push([...currentPath,end]);
+    return allPathsList;
+  }
+  visited.add(start);
+  for(const edge of(graph[start]||[])){
+    if(!visited.has(edge.to)){
+      findAllPaths(edge.to,end,visited,[...currentPath,start],allPathsList);
+    }
+  }
+  visited.delete(start);
+  return allPathsList;
+}
+
+function calcPathMetrics(path){
+  let d=0,t=0,f=0;
+  for(let i=0;i<path.length-1;i++){
+    const from=path[i],to=path[i+1];
+    const edge=graph[from].find(e=>e.to===to);
+    if(edge){d+=edge.d;t+=edge.t;f+=edge.f;}
+  }
+  return{d,t,f};
+}
+
+function updateAltRoutes(){
+  const ar=document.getElementById("alt-routes");
+  const rc=document.getElementById("routes-content");
+  if(!sn||!en){ar.style.display="none";return;}
+  
+  allPaths=findAllPaths(sn,en);
+  
+  // Remove duplicate paths
+  const uniquePaths=[];
+  const seenPaths=new Set();
+  for(const path of allPaths){
+    const pathStr=path.join("→");
+    if(!seenPaths.has(pathStr)){
+      seenPaths.add(pathStr);
+      uniquePaths.push(path);
+    }
+  }
+  allPaths=uniquePaths;
+  
+  if(allPaths.length===0){ar.style.display="none";return;}
+  
+  let html=`<div class="alt-routes-title">Alternative Paths Comparison</div>`;
+  const shortestByDist=dijkstra(sn,en,"distance");
+  const shortestByTime=dijkstra(sn,en,"time");
+  const shortestByFuel=dijkstra(sn,en,"fuel");
+  
+  const pathMetrics=allPaths.map(p=>({path:p,metrics:calcPathMetrics(p)}));
+  
+  const criteria=[
+    {key:"d",icon:"📏",label:"Distance",unit:"km",best:shortestByDist},
+    {key:"t",icon:"⏱️",label:"Time",unit:"mins",best:shortestByTime},
+    {key:"f",icon:"⛽",label:"Fuel",unit:"L",best:shortestByFuel}
+  ];
+  const critClass={d:"dist",t:"time",f:"fuel"};
+  
+  for(const{key,icon,label,unit,best} of criteria){
+    const sorted=[...pathMetrics].sort((a,b)=>a.metrics[key]-b.metrics[key]);
+    const value=best.total[key];
+    
+    html+=`<div class="metric-group ${critClass[key]}">`;
+    html+=`<div class="metric-group-title">${icon} Shortest ${label}<br><b>${key==='f'?value.toFixed(1):value} ${unit}</b></div>`;
+    
+    for(let i=0;i<sorted.length;i++){
+      const{path,metrics}=sorted[i];
+      const isBestPath=best&&path.join("→")===best.path.join("→");
+      html+=`<div class="path-item ${isBestPath?"best":""}">
+        ${isBestPath?`<div class="path-best-badge">✓ Best</div>`:""}
+        <div class="path-route"><b>${sn}</b> → ${path.slice(1,-1).join(" → ")} → <b>${en}</b></div>
+        <div class="path-metrics">
+          <div class="path-val">📏<span class="path-val-num">${metrics.d}</span>km</div>
+          <div class="path-val">⏱️<span class="path-val-num">${metrics.t}</span>min</div>
+          <div class="path-val">⛽<span class="path-val-num">${metrics.f.toFixed(1)}</span>L</div>
+        </div>
+      </div>`;
+    }
+    html+=`</div>`;
+  }
+  
+  rc.innerHTML=html;
+  ar.style.display="block";
+}
+
+function findPath(){
+  sn=ss.value; en=se.value;
+  const cr=document.querySelector("input[name=criterion]:checked").value;
+  const box=document.getElementById("result-box");
+  if(!sn||!en){box.className="has-error";box.innerHTML=`<span style="color:var(--pink)">⚠️ Please select both nodes.</span>`;cp=[];draw();return;}
+  if(sn===en){box.className="has-error";box.innerHTML=`<span style="color:var(--pink)">⚠️ Start and end must differ.</span>`;cp=[];draw();return;}
+  const r=dijkstra(sn,en,cr);
+  if(!r){box.className="has-error";box.innerHTML=`<span style="color:var(--pink)">✗ No path found.</span>`;cp=[];}
+  else{
+    cp=r.path;
+    const{d,t,f}=r.total;
+    const ic={distance:"📏",time:"⏱️",fuel:"⛽"},lb={distance:"Distance",time:"Time",fuel:"Fuel"};
+    box.className="has-result";
+    box.innerHTML=`<div class="res-path">${r.path.join(" → ")}</div>
+      <div class="stat-row"><span class="stat-l">Criterion</span><span class="stat-v">${ic[cr]} ${lb[cr]}</span></div>
+      <div class="stat-row"><span class="stat-l">Distance</span><span class="stat-v ${cr==='distance'?'hi':''}">${d} km</span></div>
+      <div class="stat-row"><span class="stat-l">Time</span><span class="stat-v ${cr==='time'?'hi':''}">${t} mins</span></div>
+      <div class="stat-row"><span class="stat-l">Fuel</span><span class="stat-v ${cr==='fuel'?'hi':''}">${f.toFixed(1)} L</span></div>
+      <div class="stat-row" style="margin-top:5px"><span class="stat-l">Hops</span><span class="stat-v">${r.path.length-1}</span></div>`;
+  }
+  updateAltRoutes();
+  draw();
+}
+
+function resetAll(){
+  ss.value="";se.value="";cp=[];sn="";en="";
+  document.querySelector("input[name=criterion][value=distance]").click();
+  const b=document.getElementById("result-box");
+  b.className="";b.textContent="Select start & end nodes, pick a criterion, then click Find ✨";
+  document.getElementById("alt-routes").style.display="none";
+  draw();
+}
+
+const canvas=document.getElementById("graph-canvas");
+const ctx=canvas.getContext("2d");
+const DE=[];
+
+function gp(name){const p=NODES_POS[name];return{x:p.x*canvas.width,y:p.y*canvas.height};}
+function isPE(a,b){for(let i=0;i<cp.length-1;i++)if((cp[i]===a&&cp[i+1]===b)||(cp[i]===b&&cp[i+1]===a))return true;return false;}
+
+function draw(){
+  canvas.width=canvas.offsetWidth||700;
+  canvas.height=canvas.offsetHeight||500;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  DE.length=0;
+  const R=Math.min(canvas.width,canvas.height)*.052;
+  const seen=new Set();
+
+  for(const [f,t,d,tm,fu] of EDGES_RAW){
+    const key=[f,t].sort().join("|");
+    if(seen.has(key))continue; seen.add(key);
+    const pf=gp(f),pt=gp(t),op=isPE(f,t);
+    if(op){
+      ctx.beginPath();ctx.moveTo(pf.x,pf.y);ctx.lineTo(pt.x,pt.y);
+      ctx.strokeStyle="rgba(244,114,182,.3)";ctx.lineWidth=10;ctx.lineCap="round";ctx.stroke();
+    }
+    ctx.beginPath();ctx.moveTo(pf.x,pf.y);ctx.lineTo(pt.x,pt.y);
+    ctx.strokeStyle=op?"#f472b6":"#e8d5f5";ctx.lineWidth=op?2.5:1.5;ctx.lineCap="round";ctx.stroke();
+    const mx=(pf.x+pt.x)/2,my=(pf.y+pt.y)/2;
+    ctx.font="10px 'DM Mono',monospace";ctx.fillStyle=op?"#e879a0":"#d8bfee";
+    ctx.textAlign="center";ctx.fillText(`${d}`,mx,my-5);
+    DE.push({f,t,d,tm,fu,mx,my});
+  }
+
+  for(const name of NODES){
+    const{x,y}=gp(name);
+    const iS=name===sn,iE=name===en,oP=cp.includes(name);
+    if(oP||iS||iE){
+      const g=ctx.createRadialGradient(x,y,R*.6,x,y,R+12);
+      g.addColorStop(0,iS?"rgba(124,58,237,.25)":iE?"rgba(249,115,22,.25)":"rgba(244,114,182,.2)");
+      g.addColorStop(1,"transparent");
+      ctx.beginPath();ctx.arc(x,y,R+12,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+    }
+    ctx.beginPath();ctx.arc(x,y,R+2,0,Math.PI*2);
+    ctx.fillStyle=iS?"rgba(124,58,237,.15)":iE?"rgba(249,115,22,.15)":oP?"rgba(244,114,182,.15)":"rgba(167,139,250,.08)";
+    ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);
+    ctx.fillStyle=iS?"#ede9fe":iE?"#ffedd5":oP?"#fce7f3":"#f5effe";ctx.fill();
+    ctx.strokeStyle=iS?"#7c3aed":iE?"#f97316":oP?"#f472b6":"#a78bfa";
+    ctx.lineWidth=(oP||iS||iE)?2:1.5;ctx.stroke();
+    ctx.font=`bold ${Math.round(R*.52)}px 'Nunito',sans-serif`;
+    ctx.fillStyle=iS?"#5b21b6":iE?"#7c2d12":oP?"#9d174d":"#7c3aed";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(name,x,y);
+  }
+
+  cp.forEach((name,i)=>{
+    const{x,y}=gp(name),nr=R*.38;
+    ctx.beginPath();ctx.arc(x+R*.72,y-R*.72,nr,0,Math.PI*2);
+    ctx.fillStyle="#f472b6";ctx.fill();
+    ctx.font=`bold ${Math.round(nr*1.1)}px 'Nunito',sans-serif`;
+    ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(i+1,x+R*.72,y-R*.72);
+  });
+}
+
+const tip=document.getElementById("tooltip");
+canvas.addEventListener("mousemove",e=>{
+  const r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  for(const ed of DE){
+    const dx=mx-ed.mx,dy=my-ed.my;
+    if(Math.sqrt(dx*dx+dy*dy)<18){
+      tip.style.display="block";tip.style.left=(e.clientX+14)+"px";tip.style.top=(e.clientY-10)+"px";
+      tip.innerHTML=`<b>${ed.f} ↔ ${ed.t}</b><br>📏 ${ed.d} km &nbsp;⏱ ${ed.tm} min &nbsp;⛽ ${ed.fu} L`;
+      return;
+    }
+  }
+  tip.style.display="none";
+});
+canvas.addEventListener("mouseleave",()=>tip.style.display="none");
+window.addEventListener("resize",draw);
+draw();
+</script>
+</body>
+</html>
