@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>World Bank Health & Nutrition Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    /* CSS – same as the modern dark design from earlier */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: linear-gradient(145deg, #0a0e1a 0%, #101624 100%);
+      font-family: 'Inter', sans-serif;
+      color: #eef2ff;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: rgba(18, 25, 45, 0.65);
+      backdrop-filter: blur(12px);
+      border-radius: 2rem;
+      padding: 2rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+      border: 1px solid rgba(72, 187, 255, 0.2);
+    }
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff, #6ee7ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 0.5rem;
+    }
+    .subhead {
+      color: #94a3b8;
+      margin-bottom: 2rem;
+      border-left: 3px solid #3b82f6;
+      padding-left: 1rem;
+    }
+    .upload-zone {
+      border: 2px dashed #3b82f6;
+      border-radius: 1.5rem;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(59,130,246,0.05);
+      margin-bottom: 2rem;
+      transition: all 0.2s;
+    }
+    .upload-zone:hover {
+      border-color: #60a5fa;
+      background: rgba(59,130,246,0.12);
+      transform: scale(0.99);
+    }
+    .upload-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+    .stat-card {
+      background: rgba(15,23,42,0.8);
+      border: 1px solid #1e293b;
+      border-radius: 1rem;
+      padding: 1.2rem;
+    }
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #facc15;
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 1rem;
+      border: 1px solid #1e293b;
+      background: #0f172a;
+      margin: 1.5rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    th {
+      background: #1e293b;
+      padding: 0.75rem 1rem;
+      text-align: left;
+      color: #e2e8f0;
+    }
+    td {
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid #1e293b;
+      color: #cbd5e1;
+    }
+    tr:hover td { background: #1e2a3e; }
+    .charts-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+    .chart-card {
+      background: #0f172a;
+      border-radius: 1rem;
+      padding: 1rem;
+      border: 1px solid #1e293b;
+    }
+    .chart-card h3 { color: #facc15; margin-bottom: 1rem; }
+    canvas { max-height: 280px; width: 100%; }
+    .insight-panel {
+      background: linear-gradient(135deg, #0f172a, #0a0f1c);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      border-left: 4px solid #3b82f6;
+    }
+    button {
+      background: #3b82f6;
+      border: none;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 2rem;
+      cursor: pointer;
+    }
+    button:hover { background: #2563eb; }
+    .flex-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+    .badge {
+      background: #3b82f6;
+      font-size: 0.65rem;
+      border-radius: 1rem;
+      padding: 0.2rem 0.8rem;
+      margin-left: 0.5rem;
+    }
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 0.7rem;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🏥 World Bank Health & Nutrition Explorer <span class="badge">2‑Student Collab</span></h1>
+  <div class="subhead">Drag & drop any CSV – Student 1: data engine, table, pagination | Student 2: charts, correlations, insights</div>
+
+  <div id="uploadZone" class="upload-zone" onclick="document.getElementById('csvFile').click()" ondragover="event.preventDefault();" ondrop="handleDrop(event)">
+    <div class="upload-icon">📂</div>
+    <p>Drop a CSV file here or <strong>click to browse</strong></p>
+    <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="loadCSV(this.files[0])">
+  </div>
+
+  <div id="progressContainer" style="display:none; margin:1rem 0;">
+    <div style="background:#1e293b; border-radius:20px; height:6px; overflow:hidden;">
+      <div id="progressBar" style="width:0%; background:#facc15; height:6px;"></div>
+    </div>
+    <div id="progressText" style="font-size:0.7rem;">Parsing...</div>
+  </div>
+
+  <div id="dashboard" style="display:none;">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div class="flex-between">
+      <div>
+        <input type="text" id="searchInput" placeholder="🔍 Search table..." style="padding:0.5rem; border-radius:2rem; background:#0f172a; border:1px solid #334155; color:white;">
+        <button id="searchBtn">Search</button>
+      </div>
+      <div>
+        <label>Rows per page: </label>
+        <select id="pageSizeSelect">
+          <option value="15">15</option>
+          <option value="30" selected>30</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table id="dataTable">
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div id="pagination" style="display:flex; justify-content:center; gap:8px; margin:1rem 0;"></div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>📈 Top 10 Values</h3>
+        <select id="numericColSelect"></select>
+        <canvas id="topBarChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>🔵 Scatter Plot</h3>
+        <select id="scatterX"></select>
+        <select id="scatterY"></select>
+        <button id="updateScatterBtn">Plot</button>
+        <canvas id="scatterChart"></canvas>
+      </div>
+    </div>
+    <div class="insight-panel">
+      <h3>📌 Statistical Summary</h3>
+      <div id="insightText">Load a CSV to see insights.</div>
+    </div>
+  </div>
+  <footer>Built collaboratively with Git branches & PRs</footer>
+</div>
+
+<script>
+// ========================== ZONE 0 – SHARED VARIABLES (do not modify) ==========================
+let fullData = [];
+let headers = [];
+let numericCols = [];
+let filteredData = [];
+let currentPage = 1;
+let pageSize = 30;
+let searchTerm = "";
+let barChart, scatterChart;
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>]/g, m => m==='&'?'&amp;':m==='<'?'&lt;':'&gt;');
+}
+function formatCell(v) {
+  if (v===null||v===undefined) return "—";
+  if (typeof v==='number') return v.toLocaleString();
+  return String(v).length>50 ? String(v).slice(0,47)+"..." : String(v);
+}
+function mean(arr) {
+  if (!arr.length) return 0;
+  return arr.reduce((a,b)=>a+b,0)/arr.length;
+}
+function pearsonCorrelation(x,y) {
+  let n=x.length, sx=0,sy=0,sxy=0,sx2=0,sy2=0;
+  for(let i=0;i<n;i++){ sx+=x[i]; sy+=y[i]; sxy+=x[i]*y[i]; sx2+=x[i]*x[i]; sy2+=y[i]*y[i]; }
+  let denom=Math.sqrt((sx2-sx*sx/n)*(sy2-sy*sy/n));
+  return denom===0?0:(sxy-sx*sy/n)/denom;
+}
+
+// ========================== ZONE 1 – STUDENT 1 (feature/data-engine) ==========================
+// ========================== ZONE 1 – STUDENT 1 IMPLEMENTATION ==========================
+function loadCSV(file) {
+  if (!file) return;
+  const progressDiv = document.getElementById('progressContainer');
+  progressDiv.style.display = 'block';
+  const progressBar = document.getElementById('progressBar');
+  const progressText = document.getElementById('progressText');
+  
+  fullData = [];
+  headers = [];
+  
+  Papa.parse(file, {
+    header: true,
+    dynamicTyping: true,
+    skipEmptyLines: true,
+    chunk: (results) => {
+      if (headers.length === 0 && results.meta.fields) headers = results.meta.fields;
+      fullData = fullData.concat(results.data);
+      const estRows = results.meta.estimatedRowCount || fullData.length + 100;
+      const pct = Math.min((fullData.length / estRows) * 100, 99);
+      progressBar.style.width = pct + '%';
+      progressText.innerText = `Loaded ${fullData.length.toLocaleString()} rows...`;
+    },
+    complete: () => {
+      progressBar.style.width = '100%';
+      progressText.innerText = 'Complete! Rendering...';
+      setTimeout(() => {
+        progressDiv.style.display = 'none';
+        finalizeDataset();
+      }, 300);
+    },
+    error: (err) => {
+      alert("Parse error: " + err.message);
+      progressDiv.style.display = 'none';
+    }
+  });
+}
+
+function finalizeDataset() {
+  fullData = fullData.filter(row => row && Object.values(row).some(v => v !== null && v !== undefined && v !== ''));
+  if (fullData.length === 0) return alert("No valid data found.");
+  
+  numericCols = headers.filter(col => {
+    let numCount = 0, total = 0;
+    for (let i = 0; i < Math.min(200, fullData.length); i++) {
+      let val = fullData[i][col];
+      if (val !== null && val !== undefined && val !== '') {
+        total++;
+        if (typeof val === 'number') numCount++;
+      }
+    }
+    return total > 0 && (numCount / total) > 0.6;
+  });
+  
+  filteredData = [...fullData];
+  applyFilterAndRender();
+  populateSelectors();
+  onDataReady();   // tell Student 2 that data is ready
+  document.getElementById('dashboard').style.display = 'block';
+}
+
+function renderTable() {
+  const start = (currentPage - 1) * pageSize;
+  const pageRows = filteredData.slice(start, start + pageSize);
+  document.getElementById('tableHead').innerHTML = `<tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>`;
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = pageRows.map(row => `<tr>${headers.map(h => `<td>${escapeHtml(formatCell(row[h]))}</td>`).join('')}</tr>`).join('');
+  renderPagination();
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(filteredData.length / pageSize);
+  const container = document.getElementById('pagination');
+  if (totalPages <= 1) { container.innerHTML = ''; return; }
+  let html = `<button ${currentPage===1?'disabled':''} onclick="changePage(1)">⏮ First</button>
+              <button ${currentPage===1?'disabled':''} onclick="changePage(${currentPage-1})">◀ Prev</button>`;
+  for (let i=Math.max(1, currentPage-2); i<=Math.min(totalPages, currentPage+2); i++) {
+    html += `<button class="${i===currentPage?'btn':''}" onclick="changePage(${i})" style="${i===currentPage?'background:#facc15; color:#000;':''}">${i}</button>`;
+  }
+  html += `<button ${currentPage===totalPages?'disabled':''} onclick="changePage(${currentPage+1})">Next ▶</button>
+           <button ${currentPage===totalPages?'disabled':''} onclick="changePage(${totalPages})">Last ⏭</button>`;
+  container.innerHTML = html;
+}
+
+function updateStatsCards() {
+  const rowsCount = filteredData.length;
+  const colCount = headers.length;
+  const numCount = numericCols.length;
+  let nonNull = 0, totalCells = 0;
+  const sampleRows = filteredData.slice(0, 500);
+  for (let row of sampleRows) {
+    for (let h of headers) {
+      totalCells++;
+      if (row[h] !== null && row[h] !== undefined && row[h] !== '') nonNull++;
+    }
+  }
+  const completeness = totalCells ? Math.round((nonNull / totalCells) * 100) : 0;
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Rows</div><div class="stat-value">${rowsCount.toLocaleString()}</div></div>
+    <div class="stat-card"><div class="stat-label">Columns</div><div class="stat-value">${colCount}</div></div>
+    <div class="stat-card"><div class="stat-label">Numeric Columns</div><div class="stat-value">${numCount}</div></div>
+    <div class="stat-card"><div class="stat-label">Completeness*</div><div class="stat-value">${completeness}%</div></div>
+  `;
+}
+
+function applyFilterAndRender() {
+  if (searchTerm.trim() === "") {
+    filteredData = [...fullData];
+  } else {
+    const term = searchTerm.toLowerCase();
+    filteredData = fullData.filter(row => 
+      Object.values(row).some(v => String(v).toLowerCase().includes(term))
+    );
+  }
+  currentPage = 1;
+  renderTable();
+  updateStatsCards();
+  onDataReady();   // refresh Student 2's charts/insights
+}
+
+window.changePage = function(page) {
+  currentPage = page;
+  renderTable();
+};
+
+function populateSelectors() {
+  const numSelect = document.getElementById('numericColSelect');
+  const xSelect = document.getElementById('scatterX');
+  const ySelect = document.getElementById('scatterY');
+  const options = numericCols.map(col => `<option value="${escapeHtml(col)}">${escapeHtml(col)}</option>`);
+  numSelect.innerHTML = options;
+  xSelect.innerHTML = options;
+  ySelect.innerHTML = options;
+  if (xSelect.options.length) xSelect.selectedIndex = 0;
+  if (ySelect.options.length) ySelect.selectedIndex = Math.min(1, ySelect.options.length-1);
+}
+
+// ========================== ZONE 2 – STUDENT 2 (feature/viz-analysis) ==========================
+function onDataReady() {
+  renderCharts();
+  updateInsights();
+}
+
+function renderCharts() {
+  renderBarChart();
+  renderScatterPlot();
+}
+
+function renderBarChart() {
+  const col = document.getElementById('numericColSelect').value;
+  if (!col || !filteredData.length) return;
+  const top = [...filteredData].sort((a,b) => (b[col]||0) - (a[col]||0)).slice(0,10);
+  const labelCol = headers.find(h => typeof top[0]?.[h] === 'string') || headers[0];
+  const labels = top.map(row => {
+    let label = String(row[labelCol] || '');
+    return label.length > 18 ? label.slice(0,15)+'…' : label;
+  });
+  const data = top.map(row => row[col]);
+  const ctx = document.getElementById('topBarChart').getContext('2d');
+  if (barChart) barChart.destroy();
+  barChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: col, data, backgroundColor: '#facc15', borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+  });
+}
+function renderScatterPlot() {
+  const xCol = document.getElementById('scatterX').value;
+  const yCol = document.getElementById('scatterY').value;
+  if (!xCol || !yCol || !filteredData.length) return;
+  const points = filteredData.filter(row => typeof row[xCol] === 'number' && typeof row[yCol] === 'number')
+                           .map(row => ({ x: row[xCol], y: row[yCol] }));
+  const ctx = document.getElementById('scatterChart').getContext('2d');
+  if (scatterChart) scatterChart.destroy();
+  scatterChart = new Chart(ctx, {
+    type: 'scatter',
+    data: { datasets: [{ label: `${xCol} vs ${yCol}`, data: points, backgroundColor: '#3b82f6', pointRadius: 5 }] },
+    options: { responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${xCol}: ${ctx.parsed.x}, ${yCol}: ${ctx.parsed.y}` } } } }
+  });
+}
+
+function updateInsights() {
+  if (!numericCols.length) {
+    document.getElementById('insightText').innerHTML = "No numeric columns to analyze.";
+    return;
+  }
+  let means = {};
+  for (let col of numericCols) {
+    const values = filteredData.map(r => r[col]).filter(v => typeof v === 'number' && isFinite(v));
+    if (values.length) means[col] = mean(values);
+  }
+  const highestMeanCol = Object.keys(means).reduce((a,b) => means[a] > means[b] ? a : b, numericCols[0]);
+  let corrText = "";
+  if (numericCols.length >= 2) {
+    const col1 = numericCols[0], col2 = numericCols[1];
+    const pairs = filteredData.filter(r => typeof r[col1] === 'number' && typeof r[col2] === 'number')
+                              .map(r => [r[col1], r[col2]]);
+    if (pairs.length) {
+      const x = pairs.map(p => p[0]), y = pairs.map(p => p[1]);
+      const r = pearsonCorrelation(x, y);
+      corrText = `Pearson correlation <strong>r = ${r.toFixed(3)}</strong> (${Math.abs(r)>=0.7?'strong':Math.abs(r)>=0.4?'moderate':'weak'} ${r>0?'positive':'negative'} relation).<br>`;
+    }
+  }
+  const insightHtml = `
+    <strong>📐 Summary</strong><br>
+    Highest average column: <span style="color:#facc15;">${highestMeanCol}</span> (≈ ${means[highestMeanCol].toFixed(2)}).<br>
+    ${corrText}
+    💡 Use the scatter plot to explore relationships. Table supports search & pagination.
+  `;
+  document.getElementById('insightText').innerHTML = insightHtml;
+}
+
+
+// Event listeners (Student 1 must ensure these work after implementing functions)
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('searchBtn')?.addEventListener('click', () => {
+    searchTerm = document.getElementById('searchInput').value;
+    applyFilterAndRender();
+  });
+  document.getElementById('pageSizeSelect')?.addEventListener('change', (e) => {
+    pageSize = parseInt(e.target.value);
+    currentPage = 1;
+    renderTable();
+    renderPagination();
+  });
+  document.getElementById('updateScatterBtn')?.addEventListener('click', () => renderScatterPlot());
+  document.getElementById('numericColSelect')?.addEventListener('change', () => renderBarChart());
+});
+function handleDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) loadCSV(file);
+  else alert("Please drop a CSV file.");
+}
+document.getElementById('uploadZone')?.addEventListener('dragover', e => e.preventDefault());
+</script>
+</body>
+</html>
